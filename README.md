@@ -2,7 +2,7 @@
 
 **Launch memecoins directly from any X/Twitter tweet in seconds.**
 
-[![Version](https://img.shields.io/badge/version-1.1.0-1d9bf0)](https://github.com/your-org/hodl-meme-extension)
+[![Version](https://img.shields.io/badge/version-1.1.0-1d9bf0)](https://github.com/hodldance/hodl-meme-extension)
 [![Chrome Extension](https://img.shields.io/badge/Chrome-Extension-orange)](https://developer.chrome.com/docs/extensions/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
@@ -10,44 +10,47 @@
 
 ## The Problem
 
-Launching a memecoin is usually painful:
+Launching a memecoin is usually painful and time-consuming:
 
-- You have to create an image
-- Write a description
-- Generate a token name and ticker
-- Go through a complicated launch process
+- Creating a good image
+- Writing a description
+- Coming up with a name and ticker
+- Going through a complicated launch form
 
-Most of the time the best ideas come from **tweets** — but turning a tweet into a token is slow and disconnected.
+The best memecoin ideas often come from **tweets**, but turning a tweet into a token has always been slow and disconnected from the original idea.
 
 ---
 
 ## The Solution
 
-**Meme It!** changes that.
+**Meme It!** solves this.
 
-With one click on any tweet, you get a beautiful, high-quality preview of the tweet as a memecoin launch card. You can adjust the details and launch directly onto [HODL.DANCE](https://hodl.dance) (BNB Chain) — all without leaving X.
+With a single click on any tweet, the extension generates a beautiful, high-quality canvas preview of the tweet as a memecoin launch card. You can fine-tune the details and launch directly on [HODL.DANCE](https://hodl.dance) (BNB Chain) — without ever leaving X.
 
-From Tweet to Token in seconds.
+**From Tweet to Token in seconds.**
 
 ---
 
 ## ✨ Key Features
 
-- **One-click button** — "🪩 Meme It!" appears directly under tweets on X.com
-- **Stunning live preview** — 1000×1000 canvas that looks like a real tweet (with author name, @handle, images, link previews, and even GIF/video thumbnails)
-- **Smart suggestions** — Automatic token name and ticker based on the tweet content
-- **Verified accounts** — Shows the official X blue checkmark when detected
+- **One-click button** — A clean "🪩 Meme It!" button appears directly under tweets on X.com
+- **Stunning live preview** — 1000×1000 canvas that faithfully recreates the tweet (real author name + @handle, images, link previews, GIFs & video thumbnails)
+- **Official X blue checkmark** — Automatically detected and displayed for verified accounts
+- **Smart suggestions** — Token name and ticker are automatically generated from the tweet content
 - **Wallet integration** — Connect MetaMask or Rabby, switch to BNB Chain, and launch with optional initial buy
-- **Beautiful & fast** — Premium UI that matches both X and HODL.DANCE branding
+- **Premium UX** — Clean, fast interface that feels native to both X and HODL.DANCE
 
 ---
 
 ## 📸 Screenshots
 
-> The extension features a high-quality canvas preview that makes every launch feel special.
+### Tweet Button
+![🪩 Meme It! button visible under a tweet on X.com](assets/screenshots/tweet-button.webp)
 
-(Insert screenshots here — you can find great examples in the official article:  
-[From Tweet to Token – How Meme It! Changes the Way Memecoins Are Born](https://hodldance.medium.com/from-tweet-to-token-how-meme-it-changes-the-way-memecoins-are-born-50c5bb355142))
+### Launch Modal with Canvas Preview
+![Modal showing a high-quality canvas preview of the tweet before launching the memecoin](assets/screenshots/launch-modal.webp)
+
+> Screenshots from the official article: [From Tweet to Token – How Meme It! Changes the Way Memecoins Are Born](https://hodldance.medium.com/from-tweet-to-token-how-meme-it-changes-the-way-memecoins-are-born-50c5bb355142)
 
 ---
 
@@ -55,33 +58,34 @@ From Tweet to Token in seconds.
 
 ### For Users
 
-1. Download the latest release
-2. Unzip the file
-3. Go to `chrome://extensions`
-4. Enable **Developer mode**
-5. Click **Load unpacked** and select the folder
+1. Go to the [Releases](https://github.com/hodldance/hodl-meme-extension/releases) page
+2. Download the latest `.zip` file
+3. Unzip it
+4. Open `chrome://extensions`
+5. Enable **Developer mode** (top right)
+6. Click **Load unpacked** and select the unzipped folder
 
 ### For Developers
 
 ```bash
-git clone https://github.com/your-org/hodl-meme-extension.git
+git clone https://github.com/hodldance/hodl-meme-extension.git
 cd hodl-meme-extension
 npm install
 npm run build
 ```
 
-Load the `dist/` folder as an unpacked extension.
+Then load the `dist/` folder as an unpacked extension in Chrome.
 
 ---
 
 ## 🛠 Development
 
 ```bash
-npm run build          # Full production build
-npm run build:content  # Build only the content script (useful during development)
+npm run build           # Full production build (all targets)
+npm run build:content   # Build only the content script
 ```
 
-**Important**: The version must be updated in **3 places**:
+**Important**: The version must be manually updated in **three places**:
 - `package.json`
 - `public/manifest.json`
 - `src/popup/main.tsx`
@@ -91,34 +95,40 @@ npm run build:content  # Build only the content script (useful during developmen
 ## 🏗 Project Structure
 
 ```
-src/
-├── content/               # Main logic + beautiful canvas renderer
-│   ├── tweetRenderer.ts   # All canvas drawing (the heart of the preview)
-│   ├── launchService.ts   # Upload + smart contract interaction
-│   └── ...
-├── lib/
-│   ├── tweetParser.ts     # Extracts data from tweets + generates suggestions
-│   └── constants.ts
-├── background/            # Handles logo uploads (CORS bypass)
-└── popup/                 # React popup
+hodl-meme-extension/
+├── assets/
+│   └── screenshots/           # Images used in README
+├── src/
+│   ├── content/               # Main logic + canvas renderer
+│   │   ├── tweetRenderer.ts   # Renders the tweet preview card
+│   │   ├── launchService.ts   # Handles logo upload + transaction
+│   │   └── ...
+│   ├── lib/
+│   │   ├── tweetParser.ts
+│   │   └── constants.ts
+│   ├── background/
+│   └── popup/
+├── public/
+│   └── manifest.json
+└── package.json
 ```
 
 ---
 
 ## How It Works (Simplified)
 
-1. Extension injects a button next to every tweet
-2. Click → parses the tweet and renders a premium canvas preview
-3. User customizes token details
-4. Connects wallet → image is uploaded → transaction is sent
-5. After confirmation → redirected to HODL.DANCE profile
+1. The extension injects a "🪩 Meme It!" button next to every tweet on X.com
+2. Clicking the button parses the tweet and renders a premium canvas preview
+3. The user can edit token details
+4. After connecting a wallet, the preview image is uploaded and the launch transaction is sent
+5. On success, the user is redirected to their profile on HODL.DANCE
 
 ---
 
 ## Tech Stack
 
 - TypeScript + React
-- Vite (multi-target Chrome Extension build)
+- Vite (multi-target build for Chrome Extensions)
 - Canvas 2D API
 - Ethers.js v6
 - Manifest V3
@@ -127,11 +137,12 @@ src/
 
 ## Contributing
 
-We welcome contributions, especially around:
+Contributions are welcome!
 
-- Improving the tweet preview (quotes, better video/GIF handling, layout)
-- Making the parser more robust against X.com changes
-- UI/UX polish
+Areas where help is especially appreciated:
+- Further improvements to the tweet preview (better quote rendering, video handling, layout)
+- Making the tweet parser more resilient to X.com DOM changes
+- UI/UX refinements
 
 Feel free to open an issue or pull request.
 
@@ -147,7 +158,7 @@ Feel free to open an issue or pull request.
 
 ## License
 
-MIT
+MIT License
 
 ---
 
