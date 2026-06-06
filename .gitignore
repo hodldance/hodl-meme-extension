@@ -2,3 +2,9 @@ node_modules/
 dist/
 *.local
 .env
+
+# Internal implementation plans and notes
+docs/
+
+# Temporary design reference from hodl.dance (will be deleted by user)
+1337/

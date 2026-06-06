@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "HODL.DANCE – Meme It!",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Launch memecoins directly from tweets on HODL.DANCE",
   "host_permissions": [
     "https://hodl.dance/*",

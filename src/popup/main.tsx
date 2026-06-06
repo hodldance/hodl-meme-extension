@@ -1,76 +1,208 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
+interface Token {
+  address: string;
+  name: string;
+  symbol: string;
+}
+
 function Popup() {
+  const [recentTokens, setRecentTokens] = useState<Token[]>([]);
+  const [connectedAddress, setConnectedAddress] = useState<string | null>(null);
+  const [isConnecting, setIsConnecting] = useState(false);
+
+  const loadRecentTokens = () => {
+    let url = 'https://hodl.dance/api/tokens?sort=newest&limit=5';
+    if (connectedAddress) {
+      url += `&creator=${connectedAddress.toLowerCase()}`;
+    }
+    fetch(url)
+      .then(res => res.json())
+      .then(data => {
+        if (data?.success && data.data?.tokens) {
+          setRecentTokens(data.data.tokens.slice(0, 5));
+        }
+      })
+      .catch(() => {});
+  };
+
+  const loadWalletStatus = async () => {
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (tab?.id) {
+        const resp = await chrome.tabs.sendMessage(tab.id, { type: 'GET_WALLET_STATUS' });
+        if (resp?.address) {
+          setConnectedAddress(resp.address);
+        } else {
+          setConnectedAddress(null);
+        }
+      }
+    } catch {
+      setConnectedAddress(null);
+    }
+  };
+
+  useEffect(() => {
+    loadRecentTokens();
+    loadWalletStatus();
+  }, []);
+
+  useEffect(() => {
+    loadRecentTokens();
+  }, [connectedAddress]);
+
+  const handleConnect = async () => {
+    setIsConnecting(true);
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (!tab?.id) {
+        setIsConnecting(false);
+        return;
+      }
+      const resp = await chrome.tabs.sendMessage(tab.id, { type: 'CONNECT_WALLET' });
+      if (resp?.address) {
+        setConnectedAddress(resp.address);
+      } else if (resp?.error) {
+        // silent, UI will reflect
+      }
+      setTimeout(() => {
+        loadWalletStatus();
+        loadRecentTokens();
+      }, 800);
+    } catch (e: any) {
+      // silent
+    }
+    setIsConnecting(false);
+  };
+
+  const shortAddr = connectedAddress ? `${connectedAddress.slice(0,6)}…${connectedAddress.slice(-4)}` : null;
+
   return (
     <div style={{
-      width: 280,
-      background: '#0f1117',
+      width: 300,
+      background: 'rgba(15,17,23,0.35)',
       color: '#fff',
-      fontFamily: 'Inter,-apple-system,sans-serif',
-      padding: '24px 20px 20px',
+      fontFamily: "'Space Grotesk', Inter, system-ui, -apple-system, sans-serif",
+      padding: '16px 14px 12px',
       boxSizing: 'border-box',
+      border: '2px solid rgba(128,128,128,0.22)',
+      borderRadius: 14,
+      backdropFilter: 'blur(28px)',
+      WebkitBackdropFilter: 'blur(28px)',
+      boxShadow: '0 16px 50px rgba(0,0,0,0.6)',
     }}>
 
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
         <img
           src={chrome.runtime.getURL('assets/icon128.png')}
-          style={{ width: 44, height: 44, borderRadius: 12, flexShrink: 0 }}
+          style={{ width: 34, height: 34, borderRadius: 7, flexShrink: 0 }}
         />
         <div>
-          <div style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.2 }}>HODL.DANCE</div>
-          <div style={{ fontSize: 11, color: '#71767b', marginTop: 2 }}>Meme It! <small>beta</small></div>
+          <div style={{ fontSize: 18, fontWeight: 600, lineHeight: 1.05 }}>Meme It!</div>
+          <div style={{ fontSize: 12, color: '#a1a1aa' }}>HODL.DANCE</div>
         </div>
       </div>
 
-      {/* Divider */}
-      <div style={{ height: 1, background: 'rgba(255,255,255,0.07)', marginBottom: 16 }} />
+      {/* Connect Wallet - FULL connection here */}
+      {shortAddr ? (
+        <div style={{
+          background: 'rgba(34,197,94,0.1)',
+          border: '1px solid rgba(34,197,94,0.3)',
+          borderRadius: 8,
+          padding: '7px 10px',
+          fontSize: 11,
+          color: '#22c55e',
+          marginBottom: 8,
+          textAlign: 'center'
+        }}>
+          ✓ Connected: {shortAddr}
+          <button
+            onClick={handleConnect}
+            style={{
+              marginLeft: 8,
+              padding: '2px 6px',
+              background: 'transparent',
+              color: '#22c55e',
+              border: '1px solid rgba(34,197,94,0.4)',
+              borderRadius: 4,
+              fontSize: 9,
+              cursor: 'pointer'
+            }}
+          >
+            Reconnect
+          </button>
+        </div>
+      ) : (
+        <button
+          onClick={handleConnect}
+          disabled={isConnecting}
+          style={{
+            width: '100%',
+            padding: '8px 11px',
+            background: isConnecting ? 'rgba(249,115,22,0.5)' : 'linear-gradient(135deg,#f97316,#fb923c)',
+            color: '#fff',
+            border: 'none',
+            borderRadius: 8,
+            fontSize: 12,
+            fontWeight: 600,
+            cursor: isConnecting ? 'default' : 'pointer',
+            marginBottom: 8,
+          }}
+        >
+          {isConnecting ? 'Connecting…' : 'Connect Wallet'}
+        </button>
+      )}
 
-      {/* Instruction */}
-      <div style={{
-        background: 'rgba(249,115,22,0.06)',
-        border: '1px solid rgba(249,115,22,0.15)',
-        borderRadius: 12,
-        padding: '12px 14px',
-        fontSize: 12,
-        color: '#9ca3af',
-        lineHeight: 1.7,
-        marginBottom: 16,
-      }}>
-        Go to <strong style={{ color: '#e7e9ea' }}>x.com</strong> and click the button<br />
-        <span style={{
-          display: 'inline-flex', alignItems: 'center', gap: 4,
-          background: 'linear-gradient(135deg,#f97316,#fb923c)',
-          padding: '2px 10px', borderRadius: 20, color: '#fff',
-          fontSize: 11, fontWeight: 600, margin: '4px 0',
-        }}>🪩 Meme It!</span><br />
-        on any tweet to launch a memecoin.
+      {/* 5 latest tokens */}
+      <div style={{ marginBottom: 10 }}>
+        <div style={{ fontSize: 10, color: '#a1a1aa', marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+          {connectedAddress ? 'Your latest 5' : 'Latest 5 created'}
+        </div>
+        {recentTokens.length > 0 ? recentTokens.map((t, idx) => (
+          <a
+            key={idx}
+            href={`https://hodl.dance/token/${t.address}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              display: 'block',
+              fontSize: 12,
+              color: '#e7e9ea',
+              textDecoration: 'none',
+              padding: '3px 0',
+              borderBottom: idx < recentTokens.length - 1 ? '1px solid rgba(255,255,255,0.06)' : 'none',
+            }}
+          >
+            <span style={{ color: '#f97316', fontWeight: 600 }}>${t.symbol}</span> {t.name}
+          </a>
+        )) : (
+          <div style={{ fontSize: 11, color: '#71767b' }}>Loading...</div>
+        )}
       </div>
 
-      {/* Stats row */}
-      <div style={{
-        display: 'grid', gridTemplateColumns: '1fr 1fr',
-        gap: 8, marginBottom: 16,
-      }}>
+
+
+      {/* Stats */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 5, marginBottom: 10 }}>
         {[
-          { label: 'Network',    value: 'BNB Chain' },
+          { label: 'Network', value: 'BNB Chain' },
           { label: 'Deploy fee', value: '0.0001 BNB' },
-          { label: 'Liquidity',  value: 'Locked forever' },
-          { label: 'Rug pull',   value: 'Impossible 🔒' },
+          { label: 'Liquidity', value: 'Locked forever' },
+          { label: 'Rug pull', value: 'Impossible 🔒' },
         ].map(({ label, value }) => (
           <div key={label} style={{
-            background: 'rgba(255,255,255,0.04)',
-            border: '1px solid rgba(255,255,255,0.07)',
-            borderRadius: 10, padding: '8px 10px',
+            background: 'rgba(255,255,255,0.025)',
+            border: '1px solid rgba(128,128,128,0.1)',
+            borderRadius: 6, padding: '5px 6px',
           }}>
-            <div style={{ fontSize: 10, color: '#71767b', marginBottom: 2 }}>{label}</div>
+            <div style={{ fontSize: 10, color: '#a1a1aa' }}>{label}</div>
             <div style={{ fontSize: 12, fontWeight: 600, color: '#e7e9ea' }}>{value}</div>
           </div>
         ))}
       </div>
 
-      {/* CTA */}
       <a
         href="https://hodl.dance"
         target="_blank"
@@ -78,16 +210,15 @@ function Popup() {
           display: 'block', textAlign: 'center',
           background: 'linear-gradient(135deg,#f97316,#fb923c)',
           color: '#fff', fontSize: 13, fontWeight: 600,
-          padding: '10px', borderRadius: 10,
+          padding: '8px 11px', borderRadius: 8,
           textDecoration: 'none', letterSpacing: 0.2,
         }}
       >
         Open HODL.DANCE ↗
       </a>
 
-      {/* Footer */}
-      <div style={{ fontSize: 10, color: '#374151', textAlign: 'center', marginTop: 12 }}>
-        v1.1.0 · <a href="https://docs.hodl.dance/terms-of-service" target="_blank" style={{ color: '#374151', textDecoration: 'none' }}>Terms</a>
+      <div style={{ fontSize: 12, color: '#e7e9ea', textAlign: 'center', marginTop: 12, fontWeight: 500 }}>
+        v1.2.0 · <a href="https://docs.hodl.dance/terms-of-service" target="_blank" style={{ color: '#f97316', textDecoration: 'none' }}>Terms</a>
       </div>
     </div>
   );

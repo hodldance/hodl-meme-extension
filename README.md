@@ -2,7 +2,7 @@
 
 **Launch memecoins directly from any X/Twitter tweet in seconds.**
 
-[![Version](https://img.shields.io/badge/version-1.1.0-1d9bf0)](https://github.com/hodldance/hodl-meme-extension)
+[![Version](https://img.shields.io/badge/version-1.2.0-1d9bf0)](https://github.com/hodldance/hodl-meme-extension)
 [![Chrome Extension](https://img.shields.io/badge/Chrome-Extension-orange)](https://developer.chrome.com/docs/extensions/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
@@ -25,7 +25,9 @@ The best memecoin ideas often come from **tweets**, but turning a tweet into a t
 
 **Meme It!** solves this.
 
-With a single click on any tweet, the extension generates a beautiful, high-quality canvas preview of the tweet as a memecoin launch card. You can fine-tune the details and launch directly on [HODL.DANCE](https://hodl.dance) (BNB Chain) — without ever leaving X.
+With a single click on any tweet, the extension opens a compact premium modal (matching HODL.DANCE style) with a live canvas preview. Edit the name, ticker (always orange), description and socials, then launch directly on [HODL.DANCE](https://hodl.dance) (BNB Chain) bonding curve — without ever leaving X.
+
+Wallet connection happens cleanly from the extension popup. On success you get direct links + one-tap "Publish on X" that opens a ready-to-post announcement (the token page link brings its own rich preview).
 
 **From Tweet to Token in seconds.**
 
@@ -37,8 +39,9 @@ With a single click on any tweet, the extension generates a beautiful, high-qual
 - **Stunning live preview** — 1000×1000 canvas that faithfully recreates the tweet (real author name + @handle, images, link previews, GIFs & video thumbnails)
 - **Official X blue checkmark** — Automatically detected and displayed for verified accounts
 - **Smart suggestions** — Token name and ticker are automatically generated from the tweet content
-- **Wallet integration** — Connect MetaMask or Rabby, switch to BNB Chain, and launch with optional initial buy
-- **Premium UX** — Clean, fast interface that feels native to both X and HODL.DANCE
+- **Wallet in popup only** — Full connect/reconnect + your latest 5 created tokens live in the extension popup (toolbar icon). Main launch modal stays clean.
+- **Premium UX** — Glassmorphism modal and success screen styled to match HODL.DANCE (Space Grotesk, brand orange accents, backdrop blur). Confetti on successful launch.
+- **One-tap sharing** — After launch, "Publish on X" opens the composer with a clean hype post + token link (OG preview comes from hodl.dance automatically). No manual image download required.
 
 ---
 
@@ -117,11 +120,18 @@ hodl-meme-extension/
 
 ## How It Works (Simplified)
 
-1. The extension injects a "🪩 Meme It!" button next to every tweet on X.com
-2. Clicking the button parses the tweet and renders a premium canvas preview
-3. The user can edit token details
-4. After connecting a wallet, the preview image is uploaded and the launch transaction is sent
-5. On success, the user is redirected to their profile on HODL.DANCE
+1. The extension injects a clean "🪩 Meme It!" button next to the action bar on tweets on X.com
+2. Clicking it opens a compact, premium glassmorphism modal (styled to match HODL.DANCE) featuring:
+   - Small live canvas preview (140×140) on the left
+   - Editable Token Name + Ticker (symbol always shown in brand orange) on the right
+   - Taller description field, pre-filled social links (X handle + post URL), and optional initial buy with BNB icon
+3. Full wallet connection (MetaMask / Rabby) lives in the extension **popup** (click the toolbar icon). The main modal only shows connection status and the launch button once ready.
+4. On launch the preview is uploaded as the token logo, the bonding curve token is created on BNB Chain, and you get the real token address back.
+5. Success view (with confetti in HODL.DANCE brand colors) shows:
+   - Large direct "View $SYMBOL on HODL.DANCE" button (opens the token page in a new tab)
+   - BSCScan transaction link + link to your creator profile
+   - Big blue "🚀 Publish on X" button that opens the X composer pre-filled with a short, clean launch post containing the token link (the HODL.DANCE page automatically provides a rich OG image/preview via the link — no separate image download is needed). A richer announcement text is also copied to your clipboard for convenience.
+   - Tiny temporary confirmation after clicking Publish (auto-clears). Close the modal with the ✕ in the header.
 
 ---
 

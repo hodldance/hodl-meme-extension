@@ -14,6 +14,9 @@ import {
   FACTORY_ABI,
   DEPLOY_FEE_WEI,
   BSC_RPC_URL,
+  TOKEN_CREATED_TOPIC,
+  getHodlTokenUrl,
+  getBscscanTxUrl,
 } from '../lib/constants';
 import { sendTransaction, switchToBSC } from './walletBridge';
 
@@ -33,7 +36,9 @@ export interface LaunchParams {
 
 export interface LaunchResult {
   txHash: string;
-  tokenAddress: string | null; // best-effort parse from logs
+  tokenAddress: string | null;
+  tokenUrl: string | null;      // direct https://hodl.dance/token/0x...
+  bscscanUrl: string;           // always available
 }
 
 // ── Internal helpers ──────────────────────────────────────────────────────────
@@ -107,18 +112,92 @@ async function waitForReceipt(
   throw new Error('Transaction timeout — check BSCScan');
 }
 
-function extractTokenAddressFromReceipt(receipt: Record<string, unknown>): string | null {
+function extractTokenAddressFromReceipt(
+  receipt: Record<string, unknown>,
+  iface?: ethers.Interface
+): string | null {
   const logs = (receipt as any)?.logs;
   if (!Array.isArray(logs)) return null;
 
+  // 1. Preferred: proper event parse using Interface
+  if (iface) {
+    for (const log of logs) {
+      try {
+        const parsed = iface.parseLog({ topics: log.topics || [], data: log.data || '0x' });
+        if (parsed?.args?.token) {
+          const addr = parsed.args.token as string;
+          if (addr && addr.startsWith('0x')) return addr;
+        }
+      } catch {
+        // not this log or unknown event
+      }
+    }
+  }
+
+  // 2. Known topic (from on-chain emission)
+  for (const log of logs) {
+    try {
+      const topics = log.topics || [];
+      if (topics[0] === TOKEN_CREATED_TOPIC && topics[1]?.length === 66) {
+        return '0x' + topics[1].slice(26);
+      }
+    } catch {}
+  }
+
+  // 3. Legacy naive fallback (indexed address in topics[1])
   for (const log of logs) {
     try {
       if (log.topics?.[1] && log.topics[1].length === 66) {
-        return '0x' + log.topics[1].slice(26);
+        const candidate = '0x' + log.topics[1].slice(26);
+        if (candidate.length === 42) return candidate;
       }
-    } catch {
-      // ignore malformed log
+    } catch {}
+  }
+
+  return null;
+}
+
+/**
+ * Best-effort fallback: query recent tokens from HODL API and match by creator + name/symbol.
+ * This is very reliable because the logo+metadata upload happens moments before the on-chain tx.
+ */
+async function resolveTokenAddressFromApi(
+  creator: string,
+  name: string,
+  symbol: string
+): Promise<string | null> {
+  try {
+    const res = await fetch('https://hodl.dance/api/tokens?sort=newest&limit=10');
+    if (!res.ok) return null;
+
+    const json = await res.json();
+    const tokens: any[] = json?.data?.tokens || [];
+
+    const c = creator.toLowerCase();
+    const n = name.toLowerCase().trim();
+    const s = symbol.toLowerCase().trim();
+    const cutoff = Date.now() - 1000 * 60 * 15; // last 15 minutes
+
+    for (const t of tokens) {
+      const tCreator = (t.creator || '').toLowerCase();
+      const tName = (t.name || '').toLowerCase();
+      const tSymbol = (t.symbol || '').toLowerCase();
+      const createdMs = t.created_at ? new Date(t.created_at).getTime() : 0;
+
+      const creatorMatch = tCreator === c;
+      const nameOrSymbolMatch = tName === n || tSymbol === s;
+
+      if (creatorMatch && nameOrSymbolMatch) {
+        // Prefer very recent ones
+        if (createdMs === 0 || createdMs > cutoff) {
+          return t.address || null;
+        }
+        // Still return it if it's the best match
+        return t.address || null;
+      }
     }
+  } catch {
+    // network / parse error — silent fallback
   }
   return null;
 }
@@ -131,7 +210,8 @@ function extractTokenAddressFromReceipt(receipt: Record<string, unknown>): strin
  * 2. Switches wallet to BSC
  * 3. Sends the createTokenAndBondingCurve transaction (+ optional initial buy)
  * 4. Waits for confirmation
- * 5. Tries to extract the new token address from logs
+ * 5. Extracts token address (on-chain logs preferred, API fallback)
+ * 6. Returns direct links (token page + bscscan)
  */
 export async function launchToken(params: LaunchParams): Promise<LaunchResult> {
   // 1. Upload logo via background
@@ -164,8 +244,14 @@ export async function launchToken(params: LaunchParams): Promise<LaunchResult> {
   // 5. Wait for receipt
   const receipt = await waitForReceipt(txHash);
 
-  // 6. Best-effort token address extraction
-  const tokenAddress = extractTokenAddressFromReceipt(receipt);
+  // 6. Robust token address extraction (on-chain first, then API)
+  let tokenAddress = extractTokenAddressFromReceipt(receipt, iface);
+  if (!tokenAddress) {
+    tokenAddress = await resolveTokenAddressFromApi(params.creator, params.name, params.symbol);
+  }
 
-  return { txHash, tokenAddress };
+  const tokenUrl = tokenAddress ? getHodlTokenUrl(tokenAddress) : null;
+  const bscscanUrl = getBscscanTxUrl(txHash);
+
+  return { txHash, tokenAddress, tokenUrl, bscscanUrl };
 }

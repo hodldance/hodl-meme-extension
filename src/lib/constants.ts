@@ -21,7 +21,28 @@ export const FACTORY_ABI = [
     stateMutability: 'payable',
     type: 'function',
   },
+  // Common event shape for factory (parseLog will be used; falls back to topic scan if name differs)
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, name: 'token', type: 'address' },
+      { indexed: true, name: 'bondingCurve', type: 'address' },
+      { indexed: false, name: 'name', type: 'string' },
+      { indexed: false, name: 'symbol', type: 'string' },
+    ],
+    name: 'TokenCreated',
+    type: 'event',
+  },
 ] as const;
+
+// Event topic for TokenCreated (from on-chain, used as robust fallback)
+export const TOKEN_CREATED_TOPIC = '0x3a2480ce53a8c9229556c140c60039b8c13bce2009773b802a638deec98eae1f' as const;
+
+export const getHodlTokenUrl = (address: string): string =>
+  `https://hodl.dance/token/${address.toLowerCase()}`;
+
+export const getBscscanTxUrl = (txHash: string): string =>
+  `https://bscscan.com/tx/${txHash}`;
 
 // 0.0001 BNB deploy fee
 export const DEPLOY_FEE_WEI = ethers.parseEther('0.0001');
